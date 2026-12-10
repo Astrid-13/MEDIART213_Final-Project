@@ -88,7 +88,7 @@ function wardrobeArtwork(look, viewport = '0 0 128 248') {
 
 function updateWardrobeAvatar() {
   const icon = $('profile').firstElementChild;
-  const customized = Boolean(read('outfit', ''));
+  const customized = Boolean(viewerId && read('outfit', ''));
   icon.classList.toggle('profile-customized', customized);
   icon.innerHTML = customized ? wardrobeArtwork(wardrobeLook(), '12 4 104 120') : '';
 }

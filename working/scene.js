@@ -111,11 +111,13 @@ function playOpening() {
 }
 
 function read(key, fallback) {
+  if (!viewerId && accountOnlyKeys.has(key)) return fallback;
   try { return JSON.parse(localStorage.getItem(profileStorageKey(key))) ?? fallback; }
   catch { return fallback; }
 }
 
 function save(key, value) {
+  if (!viewerId && accountOnlyKeys.has(key)) return;
   try { localStorage.setItem(profileStorageKey(key), JSON.stringify(value)); }
   catch { /* The preview also runs with storage disabled. */ }
   syncProfile(key, value);
@@ -967,15 +969,13 @@ function showProfile() {
   const input = document.createElement('input');
   input.maxLength = 48;
   input.placeholder = 'Your name';
-  input.value = viewer || read('name', '');
+  input.value = viewer || '';
   input.readOnly = Boolean(viewer);
-  input.addEventListener('change', () => save('name', input.value.trim()));
   label.append('Your name', input);
   const names = ['Rachel Green', 'Monica Geller', 'Ross Geller', 'Joey Tribbiani', 'Phoebe Buffay', 'Chandler Bing',
     'Carol Willick', 'Susan Bunch', 'Richard Burke', 'Judy Geller', 'Jack Geller', 'Gunther'];
   const randomName = actionButton('⚄ Random name', () => {
     input.value = names[Math.floor(Math.random() * names.length)];
-    save('name', input.value);
   });
   randomName.hidden = Boolean(viewer);
 
@@ -991,7 +991,8 @@ function showProfile() {
     item.append(label + ' · ' + percent + '%', bar);
     return item;
   }
-  openPanel('Your profile', [label, randomName, wardrobeEditor(),
+  openPanel('Your profile', [label, randomName,
+    viewerId ? wardrobeEditor() : paragraph('Sign in to customize your avatar and save your discoveries.'),
     progressBar('Memories discovered', memories, explorationClips.length),
     progressBar('Object quizzes discovered', quizzes, explorationQuizzes.length),
     progressBar('Overall progress', memories + quizzes, explorationClips.length + explorationQuizzes.length),

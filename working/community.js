@@ -5,9 +5,12 @@ let profileQueue = Promise.resolve();
 let viewerId;
 
 async function communityAPI(path, data) {
+  const pagesPreview = location.origin === 'https://astrid-13.github.io'
+    && location.pathname.startsWith('/MEDIART213_Final-Project/');
+  const api = pagesPreview ? 'https://astrid13.site/api/' : '/api/';
   let response;
   try {
-    response = await fetch('/api/' + path, {
+    response = await fetch(api + path, {
       credentials: 'omit',
       keepalive: path === 'profile' && data !== undefined,
       signal: AbortSignal.timeout(4500),
@@ -30,6 +33,7 @@ async function communityAPI(path, data) {
 }
 
 const syncedKeys = ['name', 'outfit', 'discoveries', 'pieces', 'boarding', 'quizProgress', 'profileBits', 'edition'];
+const accountOnlyKeys = new Set(['name', 'outfit', 'discoveries', 'pieces', 'quizProgress', 'profileBits']);
 
 function pendingProfile(id) {
   return read('pending-profile-' + id, {});
@@ -129,10 +133,6 @@ function accountControls(nameInput) {
     try {
       const session = await communityAPI(operation, { login: nameInput.value.trim(), password: password.value });
       pageSession = session.token;
-      if (operation === 'register') {
-        const progress = Object.fromEntries(syncedKeys.map((key) => [key, read(key, undefined)]));
-        await communityAPI('profile', progress);
-      }
       hydrateProfile(await communityAPI('profile'));
       render(current);
       refreshBackground();
