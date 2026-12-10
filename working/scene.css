@@ -253,9 +253,13 @@ dialog { width: min(630px, 92vw); max-width: none; max-height: 88dvh; }
 .memory-object-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(101px, 1fr)); gap: 10px; margin: .65rem 0 1rem; }
 .memory-object-grid .panel-action { display: grid; gap: 5px; padding: 6px; background: #ffe5bb16; border-radius: 12px; font-size: .76rem; text-align: center; }
 .memory-object-grid .panel-action:is(:hover, :focus-visible) { background: #ffe5bb38; }
-.memory-thumbnail { position: relative; display: block; overflow: hidden; aspect-ratio: 1.45; border-radius: 7px; background: #281d18; }
-.memory-thumbnail img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.memory-thumbnail.from-room img { position: absolute; height: auto; max-width: none; }
+.memory-thumbnail {
+  display: block;
+  aspect-ratio: 1.45;
+  border-radius: 7px;
+  background: #281d18 url("memory-thumbnails.jpg") no-repeat;
+  background-size: 600% 600%;
+}
 @media (max-width: 540px) { #panel .poster-gallery { grid-template-columns: 1fr; } }
 #panel .fridge-note { border-radius: 2px 2px 9px 2px; box-shadow: 1px 4px 7px #3d220e6b; padding: .4em; }
 #panel .close-up-prop { border-radius: 25px; border: 0; padding-inline: .8em; }

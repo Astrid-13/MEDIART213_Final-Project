@@ -303,52 +303,50 @@ function bindClipPlayer() {
   });
 }
 
-const memoryRooms = {
-  perk: ['cafe-tables', 'cup', 'kiss-window', 'guitar', 'couch', 'logo-window'],
-  hall: ['between', 'stairs', 'floor', 'doorstep'],
-  monica: ['bathroom', 'window', 'phone', 'monica-tv', 'contest', 'opposite', 'skin-care', 'monica-armchair', 'sofa'],
-  joey: ['foosball', 'rear-recliner', 'bedroom', 'sandwich', 'joey-fridge', 'magna-doodle', 'joey-sofa', 'hugsy', 'television'],
-};
-const memoryCloseUps = {
-  note: ['Monica’s fridge', 'props/fridge-closeup.png'],
-  recipe: ['Recipe book', 'scenes/monica-rachel.png', rect(126, 110, 170, 158)],
-  'chick-duck': ['Chick & Duck', 'scenes/joey-birds.png', rect(161, 253, 236, 313)],
-  tree: ['Christmas tree', 'props/christmas-tree.png'],
-  kitchen: ['Halloween kitchen', 'props/halloween-party.png'],
-  turkey: ['Thanksgiving turkey', 'props/thanksgiving-dinner.png'],
-  'turkey-dinner': ['Thanksgiving dinner', 'props/thanksgiving-dinner.png'],
-};
+// Tile order in memory-thumbnails.jpg, read across each row of the 6 × 6 sheet.
+const memoryTiles = new Map([
+  ['foosball', [0, 'The foosball table']],
+  ['rear-recliner', [1, 'Rear leather recliner']],
+  ['bedroom', [2, 'Chandler’s bedroom door']],
+  ['chick-duck', [3, 'Chick & Duck']],
+  ['sandwich', [4, 'Kitchen island countertop']],
+  ['joey-fridge', [5, 'Refrigerator']],
+  ['magna-doodle', [6, 'Magna-Doodle']],
+  ['joey-sofa', [7, 'The yellow sofa']],
+  ['hugsy', [8, 'Hugsy']],
+  ['television', [9, 'The television']],
+  ['cafe-tables', [10, 'Back tables and chairs']],
+  ['cup', [11, 'Blue coffee cup']],
+  ['kiss-window', [12, 'Glass beside the door']],
+  ['guitar', [13, 'Acoustic guitar']],
+  ['couch', [14, 'The orange couch']],
+  ['logo-window', [15, 'Window with the Central Perk logo']],
+  ['between', [16, 'Hallway landing']],
+  ['stairs', [17, 'Staircase and banister']],
+  ['floor', [18, 'Hallway floor']],
+  ['bathroom', [19, 'Bathroom doorway']],
+  ['window', [20, 'The slanted window frame']],
+  ['note', [21, 'Monica’s fridge']],
+  ['phone', [22, 'The telephone']],
+  ['monica-tv', [23, 'Living-room television']],
+  ['contest', [24, 'Living-room coffee table']],
+  ['opposite', [25, 'Across the street']],
+  ['recipe', [26, 'Recipe book']],
+  ['skin-care', [27, 'Sofa cushions']],
+  ['monica-armchair', [28, 'Single armchair']],
+  ['sofa', [29, 'The living-room sofa']],
+  ['tree', [30, 'Christmas tree']],
+  ['kitchen', [31, 'Halloween kitchen']],
+  ['turkey', [32, 'Thanksgiving turkey']],
+  ['doorstep', [33, 'Near Monica’s doorstep']],
+  ['turkey-dinner', [34, 'Thanksgiving dinner']],
+]);
 
 function memoryThumbnail(action) {
-  const roomId = Object.keys(memoryRooms).find((room) => memoryRooms[room].includes(action));
-  const [name, art, shape] = memoryCloseUps[action] || (() => {
-    const room = rooms[roomId];
-    const [label, points] = [...room.props, ...additions[roomId]].find((entry) => entry[2] === action);
-    return [label, 'scenes/' + room.art, points];
-  })();
+  const [tile, name] = memoryTiles.get(action);
   const thumbnail = document.createElement('span');
   thumbnail.className = 'memory-thumbnail';
-  const image = new Image();
-  image.alt = '';
-  image.loading = 'lazy';
-  image.src = 'media/' + art;
-  if (shape) {
-    const xs = shape.map(([x]) => x);
-    const ys = shape.map(([, y]) => y);
-    const left = Math.min(...xs), top = Math.min(...ys);
-    const objectWidth = Math.max(...xs) - left;
-    const objectHeight = Math.max(...ys) - top;
-    const ratio = 1.45;
-    const width = Math.max(32, objectWidth, objectHeight * ratio) * 1.06;
-    const height = width / ratio;
-    const x = Math.max(0, Math.min(680 - width, left + (objectWidth - width) / 2));
-    const y = Math.max(0, Math.min(382 - height, top + (objectHeight - height) / 2));
-    image.style.width = 680 / width * 100 + '%';
-    image.style.left = -x / width * 100 + '%';
-    image.style.top = -y / height * 100 + '%';
-    thumbnail.classList.add('from-room');
-  }
-  thumbnail.append(image);
+  thumbnail.style.backgroundPosition = tile % 6 * 20 + '% ' + Math.floor(tile / 6) * 20 + '%';
   return [name, thumbnail];
 }
 
