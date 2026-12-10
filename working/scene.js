@@ -32,7 +32,6 @@ const rooms = {
     art: 'joey-chandler.png', name: 'Joey & Chandler’s apartment', back: 'hall',
     props: [
       ['Rear leather recliner', [[181,211],[201,192],[232,191],[243,161],[259,155],[288,163],[300,182],[276,215],[257,236],[202,251],[184,240]], 'rear-recliner'],
-      ['Slide the front leather recliner aside', [[177,283],[190,256],[226,248],[244,237],[267,237],[282,209],[307,186],[330,180],[342,192],[339,220],[315,281],[301,316],[281,342],[192,345],[176,334]], 'front-recliner', 'Drag'],
       ['The television', [[45,148],[65,137],[100,132],[105,139],[105,183],[97,195],[49,201],[45,192]], 'television'],
       ['The foosball table', [[461,190],[476,184],[594,182],[638,213],[638,263],[628,265],[640,335],[629,344],[614,340],[609,277],[533,281],[534,345],[519,351],[507,344],[503,273],[485,261],[478,292],[467,294],[467,283],[473,227],[460,220]], 'foosball'],
       ['Right front door back to the hallway', [[592,60],[642,42],[643,222],[625,209],[597,199]], 'hall', 'Exit'],
@@ -49,8 +48,6 @@ const theme = $('theme');
 const video = $('video');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let current = 'opening';
-let chairMoved = false;
-const chairReveal = 'joey-birds.png';
 let switching = false;
 let videoAdvances = false;
 let musicEnabled = true;
@@ -130,7 +127,7 @@ function render(roomId) {
   stage.dataset.edition = room.art ? read('edition', 'classic') : 'classic';
   openingTimers.forEach((timer) => window.clearTimeout(timer));
   openingTimers = [];
-  const art = roomId === 'joey' && chairMoved ? chairReveal : room.art;
+  const art = roomId === 'joey' ? 'joey-clear.webp' : room.art;
   stage.style.setProperty('--art', art ? 'url("media/scenes/' + art + '")' : 'none');
   camera.style.removeProperty('--x');
   camera.style.removeProperty('--y');
@@ -149,17 +146,14 @@ function render(roomId) {
   if (room.back) $('back').textContent = '← ' + (rooms[room.back].name || 'Episode opening');
   objects.replaceChildren();
   for (const [label, shape, action, verb] of [...room.props || [], ...additions[roomId] || []]) {
-    if (roomId === 'joey' && chairMoved && action === 'front-recliner') continue;
     if (!roomActionAvailable(action, edition)) continue;
     addHotspot(label, shape, action, verb);
   }
   for (const [action, [label, [x, y, width, height]]] of Object.entries(inspectableObjects[roomId] || {})) {
     addHotspot(label, rect(x, y, x + width, y + height), action, 'Look');
   }
-  if (roomId === 'joey' && chairMoved) {
-    if (edition === 'classic') addHotspot('Chick & Duck', [[161,281],[174,271],[188,271],[189,258],[199,253],[211,263],[207,274],[204,287],[220,283],[233,294],[235,305],[208,313],[176,312],[162,299]], 'chick-duck');
-  }
   addSeasonalProps(roomId);
+  if (roomId === 'joey') addRecliner(edition);
   guideArrival(roomId);
 }
 
@@ -403,38 +397,15 @@ function addHotspot(label, shape, action, verb = 'Click') {
   prop.setAttribute('aria-label', label);
   prop.dataset.object = action;
   prop.dataset.verb = verb;
-  if (verb === 'Drag') prop.setAttribute('aria-description', 'Drag to the right or press Enter to slide the chair aside.');
   prop.style.setProperty('--shape', 'polygon(' +
     shape.map(([x, y]) => `${x / 6.8}% ${y / 3.82}%`).join(', ') + ')');
   prop.addEventListener('click', (event) => {
-    if (verb === 'Drag' && event.detail && event.pointerType !== 'touch' && !matchMedia('(pointer: coarse)').matches) return;
     recordClipOrigin(event);
     activateObject(action, label);
   });
 
-  if (verb === 'Drag') {
-    let drag;
-    const resetDrag = () => {
-      drag = null;
-      prop.classList.remove('dragging');
-    };
-    prop.addEventListener('pointerdown', (event) => {
-      if (!event.isPrimary || event.button !== 0 || event.pointerType === 'touch') return;
-      prop.setPointerCapture(event.pointerId);
-      drag = { id: event.pointerId, x: event.clientX };
-      prop.classList.add('dragging');
-    });
-    prop.addEventListener('pointerup', (event) => {
-      if (drag?.id !== event.pointerId) return;
-      const threshold = Math.max(18, stage.clientWidth * .04);
-      const slidRight = event.clientX - drag.x >= threshold;
-      resetDrag();
-      if (slidRight) activateObject(action, label);
-    });
-    prop.addEventListener('pointercancel', resetDrag);
-    prop.addEventListener('lostpointercapture', resetDrag);
-  }
   objects.append(prop);
+  return prop;
 }
 
 const seasonalProps = {
@@ -606,17 +577,8 @@ function addRotatingTree() {
   objects.append(tree, foreground, memory);
 }
 
-function moveFrontChair() {
-  if (chairMoved) return;
-  chairMoved = true;
-  discover('front-recliner');
-  render('joey');
-  camera.animate([{ opacity: .72 }, { opacity: 1 }], reducedMotion.matches ? 0 : 240);
-  objects.querySelector('[data-object="chick-duck"]')?.focus({ preventScroll: true });
-}
-
 function roomActionAvailable(action, edition) {
-  if (rooms[action] || ['board', 'front-recliner'].includes(action)) return true;
+  if (rooms[action] || action === 'board') return true;
   if (quizQuestions[action]) return quizQuestions[action].edition === edition;
   if (action === 'kitchen' && edition === 'classic') return true;
   if (action === 'fridge') return edition === 'classic';
@@ -674,8 +636,6 @@ function activateObject(action, label) {
   const inspected = inspectableObjects[current]?.[action];
   if (inspected) return openPanel(label, [closeUp(label, inspected[1])]);
   switch (action) {
-    case 'front-recliner':
-      return moveFrontChair();
     case 'board':
       return showCommunityBoard();
     case 'fridge': {
@@ -1008,7 +968,7 @@ for (const room of Object.values(rooms)) {
   image.src = 'media/scenes/' + room.art;
 }
 const revealPlate = new Image();
-revealPlate.src = 'media/scenes/' + chairReveal;
+revealPlate.src = 'media/scenes/joey-clear.webp';
 bindClipPlayer();
 bindGuide();
 panel.addEventListener('close', maybeShowCreatorFinale);
