@@ -1,0 +1,586 @@
+let viewer = null;
+let pageSession;
+let clipOrigin;
+let profileQueue = Promise.resolve();
+let viewerId;
+
+async function communityAPI(path, data) {
+  let response;
+  try {
+    response = await fetch('/api/' + path, {
+      credentials: 'omit',
+      keepalive: path === 'profile' && data !== undefined,
+      signal: AbortSignal.timeout(4500),
+      headers: {
+        'X-Friends-Session': 'page',
+        ...(pageSession ? { Authorization: 'Bearer ' + pageSession } : {}),
+        ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      ...(data === undefined ? {} : { method: 'POST', body: JSON.stringify(data) }),
+    });
+  } catch {
+    throw Error('The community is temporarily unavailable. You can keep exploring.');
+  }
+  if (!response.headers.get('content-type')?.includes('application/json')) {
+    throw Error('Shared community features need the project server.');
+  }
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error);
+  return result;
+}
+
+const syncedKeys = ['name', 'outfit', 'discoveries', 'pieces', 'boarding', 'quizProgress', 'profileBits', 'edition'];
+
+function pendingProfile(id) {
+  return read('pending-profile-' + id, {});
+}
+
+function hydrateProfile(result) {
+  viewer = result.account;
+  viewerId = result.accountId;
+  if (!viewerId) return;
+  const pending = pendingProfile(viewerId);
+  const hydrated = { ...result.profile, ...pending };
+  for (const key of ['discoveries', 'pieces']) {
+    if (pending[key]) hydrated[key] = [...new Set([...(result.profile?.[key] || []), ...pending[key]])];
+  }
+  for (const [key, value] of Object.entries(hydrated)) {
+    try { localStorage.setItem(profileStorageKey(key), JSON.stringify(value)); }
+    catch { /* The preview can run with storage disabled. */ }
+  }
+  if (Object.keys(pending).length) flushProfile();
+}
+
+function flushProfile() {
+  const id = viewerId;
+  if (!id) return;
+  profileQueue = profileQueue.catch(() => {}).then(async () => {
+    if (viewerId !== id) return;
+    const batch = pendingProfile(id);
+    if (!Object.keys(batch).length) return;
+    await communityAPI('profile', batch);
+    const remaining = pendingProfile(id);
+    for (const [key, value] of Object.entries(batch)) {
+      if (JSON.stringify(remaining[key]) === JSON.stringify(value)) delete remaining[key];
+    }
+    localStorage.setItem('seventh-friend:pending-profile-' + id, JSON.stringify(remaining));
+  });
+  profileQueue.catch(() => {});
+}
+
+function syncProfile(key, value) {
+  if (!viewerId || !syncedKeys.includes(key)) return;
+  const pending = pendingProfile(viewerId);
+  pending[key] = value;
+  try { localStorage.setItem('seventh-friend:pending-profile-' + viewerId, JSON.stringify(pending)); }
+  catch { /* Continue offline when storage is disabled. */ }
+  flushProfile();
+}
+
+function profileStorageKey(key) {
+  return 'seventh-friend:' + (viewerId && syncedKeys.includes(key) ? 'account-' + viewerId + ':' : '') + key;
+}
+
+window.addEventListener('online', flushProfile);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') flushProfile();
+});
+
+function accountControls(nameInput) {
+  const section = document.createElement('section');
+  section.className = 'account-controls';
+  if (viewer) {
+    section.append(paragraph('Signed in as ' + viewer), actionButton('Sign out', async () => {
+      try {
+        await profileQueue.catch(() => {});
+        await communityAPI('logout', {});
+        pageSession = undefined;
+        viewer = null;
+        viewerId = undefined;
+        render(current);
+        refreshBackground();
+        showProfile();
+      } catch (error) { section.append(paragraph(error.message)); }
+    }));
+    return section;
+  }
+  const form = document.createElement('form');
+  const password = document.createElement('input');
+  password.type = 'password';
+  password.required = true;
+  password.minLength = 8;
+  password.maxLength = 128;
+  password.placeholder = 'Password';
+  password.autocomplete = 'current-password';
+  password.setAttribute('aria-label', 'Password');
+  const status = paragraph('');
+  status.setAttribute('role', 'status');
+  for (const [label, operation] of [['Sign in', 'login'], ['Create account', 'register']]) {
+    const button = document.createElement('button');
+    button.className = 'panel-action';
+    button.textContent = label;
+    button.value = operation;
+    form.append(button);
+  }
+  form.prepend(password);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const operation = event.submitter?.value || 'login';
+    try {
+      const session = await communityAPI(operation, { login: nameInput.value.trim(), password: password.value });
+      pageSession = session.token;
+      if (operation === 'register') {
+        const progress = Object.fromEntries(syncedKeys.map((key) => [key, read(key, undefined)]));
+        await communityAPI('profile', progress);
+      }
+      hydrateProfile(await communityAPI('profile'));
+      render(current);
+      refreshBackground();
+      showProfile();
+    } catch (error) {
+      pageSession = undefined;
+      status.textContent = error.message;
+    }
+  });
+  section.append(form, status);
+  return section;
+}
+
+function findClip(action) {
+  return episodeClips[read('edition', 'classic')]?.[action];
+}
+
+function recordClipOrigin(event) {
+  clipOrigin = event.detail ? [event.clientX, event.clientY] : undefined;
+}
+
+let paperCueVersion = 0;
+
+function interfaceSound(kind) {
+  if (kind === 'paper') {
+    const paper = $('paper-audio');
+    paperCueVersion++;
+    paper.currentTime = .095;
+    setMediaVolume(paper, .82);
+    paper.play().catch(() => {});
+    return;
+  }
+  try {
+    feedbackAudio ||= new AudioContext();
+    if (feedbackAudio.state === 'suspended') feedbackAudio.resume().then(updateThemeVolume).catch(() => {});
+    const now = feedbackAudio.currentTime;
+    const gain = feedbackAudio.createGain();
+    gain.connect(feedbackAudio.destination);
+    const source = feedbackAudio.createOscillator();
+    source.frequency.setValueAtTime(560, now);
+    source.frequency.exponentialRampToValueAtTime(245, now + .057);
+    gain.gain.setValueAtTime(.001, now);
+    gain.gain.exponentialRampToValueAtTime(.071, now + .008);
+    gain.gain.exponentialRampToValueAtTime(.003, now + .061);
+    gain.gain.exponentialRampToValueAtTime(.001, now + .076);
+    source.connect(gain);
+    source.start(now);
+    source.stop(now + .08);
+  } catch { /* Interface feedback is optional on browsers without audio support. */ }
+}
+
+const pendingTapSounds = new WeakMap();
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('button:not(:disabled)');
+  if (button?.matches('#sound')) {
+    if (feedbackAudio?.state === 'running') updateThemeVolume();
+  } else if (button && !button.closest('.quiz-answers, #clip-panel .close')) {
+    const destination = button.id === 'back' ? rooms[current].back : button.dataset.object;
+    if (!doorwayDirection(current, destination)) pendingTapSounds.set(event, paperCueVersion);
+  }
+}, true);
+
+// The target may unfold a clip. Play the fallback tap after its handler runs.
+document.addEventListener('click', (event) => {
+  if (pendingTapSounds.get(event) === paperCueVersion) interfaceSound('tap');
+});
+
+let activeClip;
+let detachContest;
+function playClip(clip) {
+  if ($('panel').open) $('panel').close();
+  activeClip = clip;
+  const dialog = $('clip-panel');
+  const player = $('clip-player');
+  const [x, y] = clipOrigin || [innerWidth / 2, innerHeight / 2];
+  clipOrigin = undefined;
+  dialog.style.setProperty('--clip-x', (x - innerWidth / 2) + 'px');
+  dialog.style.setProperty('--clip-y', (y - innerHeight / 2) + 'px');
+  $('clip-title').textContent = clip.title;
+  $('clip-episode').textContent = clip.episode;
+  $('clip-next').replaceChildren();
+  $('clip-community').replaceChildren();
+  detachContest?.();
+  detachContest = clip.id === 'classic-contest' ? attachApartmentContest(player, $('clip-next')) : undefined;
+  player.src = 'media/clips/' + clip.id + '.mp4' + (detachContest ? '?v=complete' : '');
+  if (!dialog.open) {
+    dialog.showModal();
+    interfaceSound('paper');
+  }
+  dialog.scrollTop = 0;
+  window.setTimeout(() => {
+    if (dialog.open && activeClip === clip) player.play().catch(() => {});
+  }, 320);
+  loadClipCommunity(clip);
+}
+
+async function loadClipCommunity(clip) {
+  const region = $('clip-community');
+  if (!viewer) {
+    region.replaceChildren(actionButton('Sign in to like, save or comment', () => {
+      $('clip-panel').close();
+      showProfile();
+    }));
+    return;
+  }
+  try {
+    const result = await communityAPI('clips/' + clip.id);
+    if (activeClip !== clip) return;
+    const reactions = document.createElement('div');
+    reactions.className = 'clip-actions';
+    const status = paragraph('');
+    status.setAttribute('role', 'status');
+    for (const [kind, label] of [['like', 'Like'], ['save', 'Save']]) {
+      const enabled = result.own.includes(kind);
+      const button = actionButton(kind === 'like' ? label + ' ' + (result.counts.like || 0) : label, async () => {
+        try {
+          await communityAPI('clips/' + clip.id, { kind, enabled: !enabled });
+          loadClipCommunity(clip);
+        } catch (error) { status.textContent = error.message; }
+      });
+      button.setAttribute('aria-pressed', String(enabled));
+      reactions.append(button);
+    }
+    const comment = document.createElement('textarea');
+    comment.placeholder = 'Leave a comment';
+    comment.setAttribute('aria-label', 'Comment');
+    comment.maxLength = 500;
+    reactions.append(actionButton('Post comment', async () => {
+      try {
+        await communityAPI('clips/' + clip.id, { kind: 'comment', body: comment.value });
+        loadClipCommunity(clip);
+      } catch (error) { status.textContent = error.message; }
+    }));
+    const comments = result.comments.map(({ author, body }) => {
+      const line = paragraph('');
+      const name = document.createElement('strong');
+      name.textContent = author;
+      line.append(name, ' · ', body);
+      return line;
+    });
+    region.replaceChildren(comment, reactions, status, ...comments);
+  } catch (error) {
+    if (activeClip === clip) region.replaceChildren(paragraph(error.message));
+  }
+}
+
+function bindClipPlayer() {
+  const player = $('clip-player');
+  for (const event of ['play', 'pause', 'volumechange', 'ended']) player.addEventListener(event, updateThemeVolume);
+  player.addEventListener('playing', () => {
+    if (!detachContest) $('clip-next').replaceChildren();
+  });
+  player.addEventListener('error', () => {
+    if (activeClip) $('clip-next').replaceChildren(paragraph('This clip could not load.'), actionButton('Retry', () => playClip(activeClip)));
+  });
+  player.addEventListener('ended', () => {
+    $('clip-next').replaceChildren(actionButton('Replay', () => playClip(activeClip)));
+  });
+  $('clip-panel').addEventListener('close', () => {
+    activeClip = null;
+    detachContest?.();
+    detachContest = undefined;
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+    updateThemeVolume();
+  });
+}
+
+const memoryRooms = {
+  perk: ['cafe-tables', 'cup', 'kiss-window', 'guitar', 'couch', 'logo-window'],
+  hall: ['between', 'stairs', 'floor', 'doorstep'],
+  monica: ['bathroom', 'window', 'phone', 'monica-tv', 'contest', 'opposite', 'skin-care', 'monica-armchair', 'sofa'],
+  joey: ['foosball', 'rear-recliner', 'bedroom', 'sandwich', 'joey-fridge', 'magna-doodle', 'joey-sofa', 'hugsy', 'television'],
+};
+const memoryCloseUps = {
+  note: ['Monica’s fridge', 'props/fridge-closeup.png'],
+  recipe: ['Recipe book', 'scenes/monica-rachel.png', rect(126, 110, 170, 158)],
+  'chick-duck': ['Chick & Duck', 'scenes/joey-birds.png', rect(161, 253, 236, 313)],
+  tree: ['Christmas tree', 'props/christmas-tree.png'],
+  kitchen: ['Halloween kitchen', 'props/halloween-party.png'],
+  turkey: ['Thanksgiving turkey', 'props/thanksgiving-dinner.png'],
+  'turkey-dinner': ['Thanksgiving dinner', 'props/thanksgiving-dinner.png'],
+};
+
+function memoryThumbnail(action) {
+  const roomId = Object.keys(memoryRooms).find((room) => memoryRooms[room].includes(action));
+  const [name, art, shape] = memoryCloseUps[action] || (() => {
+    const room = rooms[roomId];
+    const [label, points] = [...room.props, ...additions[roomId]].find((entry) => entry[2] === action);
+    return [label, 'scenes/' + room.art, points];
+  })();
+  const thumbnail = document.createElement('span');
+  thumbnail.className = 'memory-thumbnail';
+  const image = new Image();
+  image.alt = '';
+  image.loading = 'lazy';
+  image.src = 'media/' + art;
+  if (shape) {
+    const xs = shape.map(([x]) => x);
+    const ys = shape.map(([, y]) => y);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const objectWidth = Math.max(...xs) - left;
+    const objectHeight = Math.max(...ys) - top;
+    const ratio = 1.45;
+    const width = Math.max(32, objectWidth, objectHeight * ratio) * 1.06;
+    const height = width / ratio;
+    const x = Math.max(0, Math.min(680 - width, left + (objectWidth - width) / 2));
+    const y = Math.max(0, Math.min(382 - height, top + (objectHeight - height) / 2));
+    image.style.width = 680 / width * 100 + '%';
+    image.style.left = -x / width * 100 + '%';
+    image.style.top = -y / height * 100 + '%';
+    thumbnail.classList.add('from-room');
+  }
+  thumbnail.append(image);
+  return [name, thumbnail];
+}
+
+function showClipActivity() {
+  const memories = Object.values(episodeClips).flatMap(Object.entries);
+  function objectGrid(items) {
+    if (!items.length) return paragraph('No memories yet.');
+    const grid = document.createElement('div');
+    grid.className = 'memory-object-grid';
+    for (const [action, clip] of items) {
+      const [name, thumbnail] = memoryThumbnail(action);
+      const button = actionButton('', () => playClip(clip));
+      const episode = document.createElement('span');
+      episode.textContent = clip.episode;
+      button.append(thumbnail, episode);
+      button.title = name;
+      button.setAttribute('aria-label', 'Play memory: ' + name + ', ' + clip.episode);
+      grid.append(button);
+    }
+    return grid;
+  }
+  const discovered = new Set(read('discoveries', []));
+  const activity = document.createElement('section');
+  openPanel('My memories', [
+    objectGrid(memories.filter(([, clip]) => discovered.has(clip.id))),
+    activity, actionButton('Back to profile', showProfile),
+  ]);
+  if (!viewer) return;
+  communityAPI('profile').then((result) => {
+    if (!activity.isConnected || !result.account) return;
+    for (const [kind, label] of [['save', 'Saved'], ['like', 'Liked'], ['comment', 'Commented']]) {
+      const ids = new Set(result.activity.filter((entry) => entry.kind === kind).map(({ clip }) => clip));
+      const matches = memories.filter(([, clip]) => ids.has(clip.id));
+      if (!matches.length) continue;
+      const heading = document.createElement('h3');
+      heading.textContent = label;
+      activity.append(heading, objectGrid(matches));
+    }
+  }).catch((error) => {
+    if (activity.isConnected) activity.append(paragraph(error.message));
+  });
+}
+
+const noteStickers = ['', '☕', '🎸', '🦃', '🛋', '🐥', '🦆', '🍰', '🐧'];
+let boardRequest = 0;
+
+function fieldSelect(label, values) {
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', label);
+  for (const value of values) select.add(new Option(value || 'No sticker', value));
+  return select;
+}
+
+function askToSignIn(title, purpose) {
+  openPanel(title, [paragraph('Sign in or create an account to ' + purpose + '.'), actionButton('Open profile', showProfile)]);
+}
+
+function showCommunityBoard(mine = false) {
+  if (!viewer) return askToSignIn('Central Perk Community Board', 'open the board');
+  const request = ++boardRequest;
+  const actions = [actionButton('Everyone’s notes', () => showCommunityBoard()),
+    actionButton('My notes', () => showCommunityBoard(true)), actionButton('Write a note', editNote)];
+  openPanel('Central Perk Community Board', [...actions, paragraph('Loading the board…')]);
+  communityAPI('board').then(({ notes }) => {
+    if (request !== boardRequest || !$('panel').open || $('panel-title').textContent !== 'Central Perk Community Board') return;
+    const grid = document.createElement('div');
+    grid.className = 'note-board';
+    for (const note of notes) {
+      if (mine && !note.mine) continue;
+      const tile = document.createElement('article');
+      tile.className = 'note-tile';
+      const paper = notePaper(note);
+      const view = actionButton('Read note', () => {
+        openPanel('Note from ' + note.author, [notePaper({ ...note, shape: 'square' }, true),
+          actionButton('Back to board', () => showCommunityBoard(mine))]);
+      });
+      tile.append(paper, paragraph(note.author), view);
+      if (note.mine) tile.append(actionButton('Delete', async () => {
+        try { await communityAPI('board', { delete: note.id }); showCommunityBoard(mine); }
+        catch (error) { tile.append(paragraph(error.message)); }
+      }));
+      grid.append(tile);
+    }
+    openPanel('Central Perk Community Board', [...actions, grid,
+      ...(grid.childElementCount ? [] : [paragraph(mine ? 'You haven’t posted a note yet.' : 'The board is waiting for its first note.')])]);
+  }).catch((error) => {
+    if (request === boardRequest && $('panel-title').textContent === 'Central Perk Community Board') {
+      openPanel('Central Perk Community Board', [...actions, paragraph(error.message)]);
+    }
+  });
+}
+
+function notePaper(note, expanded = false) {
+  const paper = document.createElement('div');
+  paper.className = 'board-paper' + (expanded ? ' expanded-note' : '');
+  paper.dataset.color = note.color;
+  paper.dataset.shape = note.shape;
+  if (note.outline && !expanded) paper.style.setProperty('--paper-clip', 'polygon(' + note.outline + ')');
+  const contents = document.createElement('div');
+  contents.className = 'note-contents';
+  if (note.drawing) {
+    const image = new Image();
+    image.src = note.drawing;
+    image.alt = 'Hand-drawn note';
+    contents.append(image);
+  }
+  if (note.sticker) contents.append(note.sticker);
+  if (note.body) contents.append(paragraph(note.body));
+  paper.append(contents);
+  return paper;
+}
+
+function editNote() {
+  if (!viewer) return openPanel('Write a note', [paragraph('Sign in to post and manage notes.'), actionButton('Open profile', showProfile)]);
+  const text = document.createElement('textarea');
+  text.placeholder = 'Write a note, draw, or add a sticker';
+  text.setAttribute('aria-label', 'Note text');
+  text.maxLength = 160;
+  const color = fieldSelect('Paper color', ['butter', 'rose', 'mint', 'blue', 'lilac']);
+  const shape = fieldSelect('Paper shape', ['square', 'circle', 'heart', 'triangle', 'star', 'cloud', 'custom']);
+  const sticker = fieldSelect('Sticker', noteStickers);
+  const ink = document.createElement('input');
+  ink.type = 'color';
+  ink.value = '#3b251d';
+  ink.setAttribute('aria-label', 'Drawing color');
+  const preview = document.createElement('div');
+  preview.className = 'board-paper note-draft';
+  const canvas = document.createElement('canvas');
+  canvas.width = 240;
+  canvas.height = 240;
+  canvas.setAttribute('aria-label', 'Drawing area');
+  canvas.className = 'note-canvas';
+  const live = document.createElement('div');
+  live.className = 'note-draft-text';
+  live.setAttribute('aria-hidden', 'true');
+  function updateText() {
+    live.textContent = [sticker.value, text.value].filter(Boolean).join('\n');
+  }
+  text.addEventListener('input', updateText);
+  sticker.addEventListener('change', updateText);
+  preview.append(canvas, live);
+  const ctx = canvas.getContext('2d');
+  const status = paragraph('');
+  status.setAttribute('role', 'status');
+  let pointer;
+  let previous;
+  let hasDrawing = false;
+  let outline = [];
+  const hint = paragraph('');
+  function updatePaper() {
+    preview.dataset.color = color.value;
+    preview.dataset.shape = shape.value;
+    preview.classList.toggle('tracing', shape.value === 'custom' && outline.length < 3);
+    if (shape.value === 'custom' && outline.length >= 3) {
+      preview.style.setProperty('--paper-clip', 'polygon(' + outline.join(', ') + ')');
+    } else preview.style.removeProperty('--paper-clip');
+    hint.textContent = shape.value === 'custom' && outline.length < 3
+      ? 'Trace the outline first. Then you can draw inside it.'
+      : 'Draw in the center of the paper.';
+  }
+  color.onchange = shape.onchange = updatePaper;
+  updatePaper();
+
+  function draw(event) {
+    const bounds = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+    const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+    if (preview.classList.contains('tracing')) {
+      if (outline.length < 128) {
+        const point = Math.round(x * 100) + '% ' + Math.round(y * 100) + '%';
+        if (point !== outline.at(-1)) outline.push(point);
+      }
+    }
+    const next = [x * canvas.width, y * canvas.height];
+    ctx.beginPath();
+    ctx.moveTo(...(previous || [next[0] - .01, next[1]]));
+    ctx.lineTo(...next);
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = preview.classList.contains('tracing') ? '#6c5546' : ink.value;
+    ctx.stroke();
+    previous = next;
+    if (!preview.classList.contains('tracing')) hasDrawing = true;
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (pointer !== undefined || event.button !== 0) return;
+    pointer = event.pointerId;
+    canvas.setPointerCapture(pointer);
+    draw(event);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerId === pointer) draw(event);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, (event) => {
+    if (event.pointerId !== pointer) return;
+    pointer = undefined;
+    previous = undefined;
+    if (preview.classList.contains('tracing')) {
+      if (outline.length < 3 || type !== 'pointerup') outline = [];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      updatePaper();
+    }
+  });
+  const pin = actionButton('Pin to board', async () => {
+    if (shape.value === 'custom' && outline.length < 3) {
+      status.textContent = 'Trace an outline before pinning a custom note.';
+      return;
+    }
+    pin.disabled = true;
+    status.textContent = 'Pinning…';
+    try {
+      await communityAPI('board', { body: text.value, color: color.value, shape: shape.value,
+        sticker: sticker.value, drawing: hasDrawing ? canvas.toDataURL('image/png') : '',
+        outline: shape.value === 'custom' ? outline.join(', ') : '' });
+      if (pin.isConnected) showCommunityBoard();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      pin.disabled = false;
+    }
+  });
+  openPanel('Write a note', [text, color, shape, sticker, ink, hint, preview,
+    actionButton('Clear drawing', () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasDrawing = false;
+    }),
+    actionButton('Reset custom outline', () => {
+      if (shape.value !== 'custom') return;
+      outline = [];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasDrawing = false;
+      updatePaper();
+    }), pin, actionButton('Back to board', () => showCommunityBoard()), status]);
+}

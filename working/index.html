@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The One with the 7th Friend</title>
+  <link rel="stylesheet" href="scene.css?v=creator-finale">
+  <script src="interactions.js?v=collection-review" defer></script>
+  <script src="tree-model.js?v=holiday-title" defer></script>
+  <script src="clips.js?v=opening-contest" defer></script>
+  <script src="community.js?v=paper-only" defer></script>
+  <script src="trivia.js?v=balanced-mix" defer></script>
+  <script src="contest.js?v=hallway-and-piece" defer></script>
+  <script src="guide.js?v=door-latch" defer></script>
+  <script src="wardrobe.js?v=collection-review" defer></script>
+  <script src="scene.js?v=opening-video-audio" defer></script>
+</head>
+<body>
+  <main id="game" aria-label="The One with the 7th Friend">
+    <div id="stage" data-room="opening">
+      <div id="camera">
+        <div id="plate"></div>
+        <div id="objects"></div>
+      </div>
+      <div class="finish" aria-hidden="true"></div>
+      <div class="opening" id="opening" data-beat="dark">
+        <div class="opening-frames" aria-hidden="true">
+          <div class="opening-frame opening-frame--lamp"></div>
+          <div class="opening-frame opening-frame--water"></div>
+        </div>
+        <button class="episode" id="enter" type="button" hidden>
+          The One with the 7th Friend
+        </button>
+        <button class="quiet" id="watch" type="button" hidden>Watch the original opening</button>
+      </div>
+      <header class="hud">
+        <div class="place" id="place" aria-live="polite"></div>
+        <div class="tools">
+          <button id="opening-guide" type="button" hidden>Guide</button>
+          <button id="sound" type="button" role="switch" aria-checked="true" aria-label="Music">
+            <span id="sound-label" aria-hidden="true">♫</span>
+            <span class="music-track" aria-hidden="true"></span>
+          </button>
+          <div id="menu-control">
+            <button id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu-dropdown" hidden><span class="menu-icon" aria-hidden="true"></span></button>
+            <nav id="menu-dropdown" aria-label="Explore" hidden>
+              <button id="menu-map" type="button">Map</button>
+              <button id="menu-editions" type="button">Holiday Editions</button>
+              <button id="menu-collection" type="button">Poster collection</button>
+              <button id="menu-credits" type="button"><span aria-hidden="true">ⓘ </span>Credits</button>
+            </nav>
+          </div>
+          <button id="profile" type="button" aria-label="Profile"><span aria-hidden="true"></span></button>
+        </div>
+      </header>
+      <button id="back" class="back quiet" type="button" hidden></button>
+      <div id="guide-shade" hidden aria-hidden="true"></div>
+      <aside id="guide" aria-label="Character dialogue" hidden>
+        <img id="guide-portrait" alt="">
+        <div>
+          <strong id="guide-name"></strong>
+          <p id="guide-line" aria-live="polite"></p>
+          <div id="guide-choices"></div>
+        </div>
+        <button id="guide-skip" type="button" class="panel-action">Skip</button>
+      </aside>
+      <div id="cut" aria-hidden="true"></div>
+      <div id="nyc-cut" hidden>
+        <button id="skip-nyc" type="button" class="quiet">Skip transition</button>
+      </div>
+    </div>
+    <dialog id="panel" aria-labelledby="panel-title">
+      <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+      <h2 id="panel-title"></h2>
+      <div id="panel-body"></div>
+    </dialog>
+    <dialog id="video-panel" aria-label="Friends opening credits">
+      <form method="dialog"><button class="close" aria-label="Close video">×</button></form>
+      <video id="video" controls playsinline preload="none" src="media/opening-web.mp4"></video>
+      <button id="skip" type="button">Enter Central Perk ↗</button>
+    </dialog>
+    <dialog id="clip-panel" aria-labelledby="clip-title">
+      <form method="dialog"><button class="close" aria-label="Close clip">×</button></form>
+      <p class="clip-episode" id="clip-episode"></p>
+      <h2 id="clip-title"></h2>
+      <video id="clip-player" controls playsinline preload="metadata"></video>
+      <div id="clip-next"></div>
+      <div id="clip-community"></div>
+    </dialog>
+    <audio id="nyc-audio" preload="none" src="media/nyc-transition.mp3"></audio>
+    <audio id="door-audio" preload="auto" src="media/door-clicking.mp3"></audio>
+    <audio id="paper-audio" preload="auto" src="media/paper-unfold.mp3"></audio>
+    <audio id="theme" preload="auto" src="media/opening-theme.mp3" data-background="media/background-theme.mp3"></audio>
+  </main>
+</body>
+</html>

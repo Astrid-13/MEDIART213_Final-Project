@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 220">
+  <defs>
+    <linearGradient id="needles"><stop stop-color="#182d21"/><stop offset=".57" stop-color="#486246"/><stop offset="1" stop-color="#203529"/></linearGradient>
+    <radialGradient id="gold" cx=".33" cy=".3"><stop stop-color="#fff3bf"/><stop offset=".6" stop-color="#bd8348"/><stop offset="1" stop-color="#724229"/></radialGradient>
+  </defs>
+  <ellipse cx="60" cy="212" rx="51" ry="7" fill="#1b110f" opacity=".35"/>
+  <path d="M36 192h49l-7 20H43Z" fill="#7f4d36"/>
+  <path d="M4 183l20-19-10 3 18-29-14 5 25-39-12 5 19-34-10 3 20-56 21 56-10-3 19 34-12-5 25 39-14-5 18 29-10-3 20 19q-56 29-113 0Z" fill="url(#needles)"/>
+  <path d="M60 2l5 13 14 1-11 9 3 13-11-7-11 7 3-13-11-9 14-1Z" fill="url(#gold)"/>
+  <path d="M51 62q12 18 29 14M43 93q17 29 48 28M30 132q21 28 66 30M18 165q32 29 88 19" fill="none" stroke="#d8a361" stroke-width="2" stroke-dasharray="2 5"/>
+  <g fill="url(#gold)"><circle cx="66" cy="60" r="4"/><circle cx="49" cy="106" r="5"/><circle cx="81" cy="132" r="5"/><circle cx="40" cy="159" r="6"/><circle cx="94" cy="181" r="5"/></g>
+  <g fill="#9d4943"><circle cx="64" cy="91" r="5"/><circle cx="70" cy="151" r="6"/><circle cx="51" cy="178" r="6"/><circle cx="29" cy="142" r="5"/></g>
+</svg>

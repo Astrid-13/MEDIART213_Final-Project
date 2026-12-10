@@ -1,0 +1,72 @@
+// Trace points use the scene artwork's 680 × 382 reference grid.
+const rect = (left, top, right, bottom) => [[left, top], [right, top], [right, bottom], [left, bottom]];
+const additions = {
+  perk: [
+    ['Back tables and chairs', rect(333, 123, 495, 161), 'cafe-tables'],
+    ['Glass beside the door', rect(522, 79, 534, 159), 'kiss-window'],
+    ['Window with the Central Perk logo', [[602,42],[656,22],[656,123],[601,145]], 'logo-window'],
+    ['Espresso machine', rect(76, 99, 122, 139), 'coffee-trivia'],
+    ['Pastry case', rect(124, 107, 198, 141), 'pastry-trivia'],
+    ['Left café chair', [[37,185],[59,184],[84,199],[86,244],[112,250],[105,326],[68,282],[48,328],[34,326]], 'seat-trivia'],
+    ['Olive armchair', [[490,227],[511,217],[530,196],[558,186],[597,188],[627,205],[630,218],[612,285],[605,326],[558,338],[493,325],[486,284]], 'perk-chair-quiz'],
+    ['Coffee-table books', rect(211, 265, 265, 285), 'cafe-books-quiz'],
+    ['Brass pendant light', [[119,33],[127,26],[143,25],[151,32],[156,46],[115,46]], 'cafe-lamp-quiz'],
+    ['Coffee-table flowers', [[293,220],[317,217],[332,222],[343,233],[338,243],[323,246],[320,263],[307,265],[304,246],[288,241]], 'cafe-flowers-quiz'],
+    ['Stage stool', [[626,169],[650,169],[653,217],[646,222],[625,216]], 'stage-stool-quiz'],
+    ['Microphone on the stage', [[608,145],[621,128],[632,131],[626,140],[616,148],[615,186],[608,188]], 'microphone-quiz'],
+    ['Acoustic guitar', [[595,123],[608,123],[606,133],[600,158],[606,166],[608,185],[603,193],[577,190],[577,176],[581,162],[590,157],[596,133]], 'guitar'],
+  ],
+  hall: [
+    ['Hallway landing', [[250,267],[285,245],[457,245],[482,265],[488,284],[246,284]], 'between'],
+    ['Staircase and banister', [[278,127],[341,146],[345,247],[276,253]], 'stairs'],
+    ['Hallway floor', [[170,337],[238,310],[498,310],[559,328],[586,365],[130,365]], 'floor'],
+    ['Near Monica’s doorstep', [[535,308],[577,320],[603,352],[557,346],[530,333]], 'doorstep'],
+    ['Window blinds', rect(383, 58, 438, 188), 'blinds-quiz'],
+    ['Radiator beneath the window', rect(378, 193, 440, 245), 'radiator-quiz'],
+    ['Wall sconce by Joey’s door', rect(0, 0, 47, 68), 'hall-sconce-quiz'],
+    ['Hallway light', rect(294, 83, 321, 117), 'hall-light-quiz'],
+    ['Wooden banister finial', rect(319, 139, 336, 154), 'banister-quiz'],
+  ],
+  monica: [
+    ['Fruit bowl', [[113,204],[117,195],[129,189],[143,189],[155,200],[154,206],[139,214],[119,211]], 'fruit-quiz'],
+    ['Kitchen counter', [[23,151],[174,144],[240,148],[241,178],[209,176],[33,177]], 'kitchen', 'Look'],
+    ['Flower vase by the stove', rect(36, 122, 68, 160), 'flowers-quiz'],
+    ['Upper kitchen cupboard', rect(246, 10, 297, 78), 'cupboard-quiz'],
+    ['Copper pans', rect(23, 45, 67, 108), 'pans-quiz'],
+    ['Mugs on the open shelf', rect(75, 83, 160, 99), 'kitchen-mugs-quiz'],
+    ['Framed artwork by the corridor', rect(313, 90, 340, 127), 'apartment-art-quiz'],
+    ['Yellow dining chair', [[185,183],[201,180],[211,188],[210,206],[205,229],[208,265],[202,276],[196,244],[198,222],[198,192],[184,189]], 'dining-chair-quiz'],
+    ['Bathroom doorway', rect(351, 39, 411, 155), 'bathroom'],
+    ['The slanted window frame', [[497,0],[626,0],[624,8],[509,8],[490,144],[621,144],[621,154],[479,154]], 'window'],
+    ['Across the street', [[515,12],[603,12],[600,93],[499,110]], 'opposite'],
+    ['Living-room television', [[653,103],[680,112],[680,189],[662,190],[653,182]], 'monica-tv'],
+    ['Single armchair', [[510,177],[526,162],[575,162],[593,172],[603,203],[598,235],[513,240],[503,216]], 'monica-armchair'],
+    ['Living-room coffee table', [[497,246],[625,244],[640,280],[623,325],[498,325],[488,280]], 'contest'],
+    ['Sofa cushions', [[310,220],[336,199],[370,179],[411,181],[426,207],[386,248],[352,247]], 'skin-care'],
+    ['Lamp beside the sofa', rect(401, 123, 450, 173), 'lamp-quiz'],
+  ],
+  joey: [
+    ['Television cabinet', [[44,201],[113,195],[114,243],[92,266],[44,266]], 'cabinet-quiz'],
+    ['Chandler’s bedroom door', [[105,80],[126,87],[127,230],[113,243],[112,131],[104,126]], 'bedroom'],
+    ['The yellow sofa', [[157,151],[173,143],[265,144],[278,153],[242,161],[220,187],[156,191]], 'joey-sofa'],
+    ['Hugsy', [[169,166],[171,150],[177,142],[185,142],[191,150],[194,169],[188,175],[170,175]], 'hugsy'],
+    ['Microwave', rect(377, 129, 411, 150), 'microwave-quiz'],
+    ['Kitchen island', [[362,145],[399,143],[429,150],[455,149],[457,241],[404,233],[390,180]], 'sandwich'],
+    ['Green bar stools', [[340,163],[353,158],[372,162],[389,170],[387,198],[379,214],[348,214],[348,183]], 'bar-stools-quiz'],
+    ['Refrigerator', [[530,114],[570,114],[576,122],[576,181],[531,181]], 'joey-fridge'],
+    ['Magna-Doodle', rect(604,86,626,109), 'magna-doodle'],
+    ['Dartboard', rect(371, 76, 390, 119), 'darts-quiz'],
+    ['The bookshelf', rect(124, 130, 151, 206), 'books-quiz'],
+    ['Red boxing gloves', rect(297, 110, 317, 143), 'gloves-quiz'],
+    ['Wall masks', rect(644, 51, 679, 106), 'wall-masks-quiz'],
+    ['Framed print near the kitchen', rect(558, 67, 592, 105), 'framed-print-quiz'],
+    ['Cookbooks in the kitchen island', [[416,178],[436,175],[437,213],[419,215]], 'island-shelf-quiz'],
+  ],
+};
+
+const inspectableObjects = {
+  perk: { 'cafe-painting': ['Coffee-cup painting', [382, 55, 48, 69]] },
+  monica: { 'window-seat-cushions': ['Window-seat cushions', [558, 116, 69, 41]] },
+};
+
+const editions = { classic: 'Classic', christmas: 'Christmas', thanksgiving: 'Thanksgiving', halloween: 'Halloween' };
