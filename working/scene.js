@@ -990,7 +990,7 @@ function showProfile() {
   openPanel('Your profile', [label, randomName,
     viewerId ? wardrobeEditor() : paragraph('Sign in to customize your avatar and save your discoveries.'),
     progressBar('Memories discovered', memories, explorationClips.length),
-    progressBar('Quizzes Discovered', quizzes, explorationQuizzes.length),
+    progressBar('Quizzes discovered', quizzes, explorationQuizzes.length),
     progressBar('Overall progress', memories + quizzes, overallProgressTotal, complete),
     actionButton('My memories', showClipActivity),
     actionButton('Poster collection', showCollection),
