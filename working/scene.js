@@ -442,7 +442,7 @@ const holidayDecor = {
   joey: {
     christmas: [[0, 228, 78, 110], [1, 330, 133, 44], [2, 451, 158, 34], [3, 139, 250, 49], [0, 531, 112, 94]],
     thanksgiving: [[0, 228, 78, 112], [1, 330, 132, 44], [2, 451, 158, 34], [3, 417, 166, 28, 0, .71]],
-    halloween: [[0, 228, 78, 112], [1, 330, 132, 44], [2, 451, 158, 40], [3, 210, 192, 44], [2, 113, 253, 34]],
+    halloween: [[0, 228, 78, 112], [1, 330, 132, 44], [2, 451, 158, 40], [3, 218, 176, 27], [2, 225, 176, 22]],
   },
 };
 
@@ -461,7 +461,14 @@ function addHolidayDecor(roomId, edition) {
     decoration.style.backgroundImage = 'url("media/props/decor-' + edition + '.png")';
     decoration.style.backgroundPosition = (tile % 2) * 100 + '% ' + Math.floor(tile / 2) * 100 + '%';
     if (edition === 'thanksgiving' && tile === 0) decoration.style.clipPath = 'inset(0 0 30% 0)';
+    if (roomId === 'perk' && edition === 'christmas' && tile === 3) decoration.classList.add('behind-chair');
     objects.append(decoration);
+  }
+  if (roomId === 'perk' && edition === 'christmas') {
+    const chairForeground = document.createElement('div');
+    chairForeground.className = 'holiday-foreground chair-foreground';
+    chairForeground.setAttribute('aria-hidden', 'true');
+    objects.append(chairForeground);
   }
   if (roomId === 'perk' && edition === 'thanksgiving') {
     addSceneProp('Harvest candle', null, [456, 129, 464, 151], 'harvest-candle.png');
@@ -976,7 +983,7 @@ function showProfile() {
   openPanel('Your profile', [label, randomName,
     viewerId ? wardrobeEditor() : paragraph('Sign in to customize your avatar and save your discoveries.'),
     progressBar('Memories discovered', memories, explorationClips.length),
-    progressBar('Quizzes', quizzes, explorationQuizzes.length),
+    progressBar('Quizzes Discovered', quizzes, explorationQuizzes.length),
     progressBar('Overall progress', memories + quizzes, overallProgressTotal, complete),
     actionButton('My memories', showClipActivity),
     actionButton('Poster collection', showCollection),

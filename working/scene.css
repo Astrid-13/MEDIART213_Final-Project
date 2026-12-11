@@ -291,6 +291,11 @@ dialog { width: min(630px, 92vw); max-width: none; max-height: 88dvh; }
   pointer-events: none;
   filter: drop-shadow(0 2px 2px #190e08a0);
 }
+.behind-chair { z-index: 0; }
+.chair-foreground {
+  z-index: 1;
+  clip-path: polygon(72.7% 56%, 77.5% 52%, 83% 52%, 88% 57%, 91% 64%, 92% 76%, 88% 82%, 77% 80%, 72% 73%);
+}
 .door-wreath {
   mask-image: radial-gradient(circle closest-side, transparent 0 23%, #000 27%);
 }
