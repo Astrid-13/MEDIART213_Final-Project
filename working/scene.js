@@ -51,6 +51,8 @@ let current = 'opening';
 let switching = false;
 let videoAdvances = false;
 let musicEnabled = true;
+// Holiday edition is kept in memory only: every fresh visit / reload starts on Classic.
+let sessionEdition = 'classic';
 let playingBackground = false;
 let backgroundFadingIn = false;
 const openingFadeSeconds = 2;
@@ -108,12 +110,17 @@ function playOpening() {
 }
 
 function read(key, fallback) {
+  if (key === 'edition') return sessionEdition;
   if (!viewerId && accountOnlyKeys.has(key)) return fallback;
   try { return JSON.parse(localStorage.getItem(profileStorageKey(key))) ?? fallback; }
   catch { return fallback; }
 }
 
 function save(key, value) {
+  if (key === 'edition') {
+    sessionEdition = value;
+    return;
+  }
   if (!viewerId && accountOnlyKeys.has(key)) return;
   try { localStorage.setItem(profileStorageKey(key), JSON.stringify(value)); }
   catch { /* The preview also runs with storage disabled. */ }
