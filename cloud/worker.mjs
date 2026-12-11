@@ -51,8 +51,8 @@ function cleanProfile(data) {
   if (typeof data.outfit === 'string' && /^(women|men)-[0-7]$/.test(data.outfit)) patch.outfit = data.outfit;
   const outfit = data.outfit;
   const styles = {
-    women: { hair: ['layers', 'waves', 'updo', 'curls', 'fringe', 'ponytail'], clothing: ['bridal', 'pink', 'plaid', 'shawl', 'apron', 'greenDress', 'yellowDress'] },
-    men: { hair: ['side', 'swept', 'crop', 'curls', 'middle', 'buzz'], clothing: ['bunny', 'layers', 'layersJoey', 'ross', 'referee', 'racing', 'tweed'] },
+    women: { hair: ['layers', 'waves', 'updo', 'curls', 'fringe', 'ponytail'], clothing: ['bridal', 'pink', 'plaid', 'shawl', 'apron', 'greenDress', 'yellowDress', 'catwoman', 'supergirl', 'halloweenDress'] },
+    men: { hair: ['side', 'swept', 'crop', 'curls', 'middle', 'buzz'], clothing: ['bunny', 'layers', 'layersJoey', 'ross', 'referee', 'racing', 'tweed', 'superman', 'spudnik', 'joeyAsChandler', 'santa'] },
   };
   if (outfit && Object.hasOwn(styles, outfit.style) && ['fair', 'golden', 'deep'].includes(outfit.skin)
     && styles[outfit.style].hair.includes(outfit.hair) && styles[outfit.style].clothing.includes(outfit.clothing)) {
