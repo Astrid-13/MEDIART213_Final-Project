@@ -135,8 +135,13 @@ function characterQuestion(question, onAnswer, progress = '') {
 function showTrivia(id) {
   const question = quizQuestions[id];
   openPanel('A little trivia', characterQuestion(question, (correct, answer) => {
+    const wasComplete = id === 'greetings-quiz' && hasCompletedExperience();
     discover(id);
     if (id === 'greetings-quiz') {
+      if (!wasComplete && hasCompletedExperience()) {
+        endGuide();
+        return showCreatorFinale();
+      }
       const message = paragraph(correct ? 'You got it!' : 'The answer is ' + answer);
       const explore = actionButton('Keep exploring', () => {
         endGuide();

@@ -118,6 +118,7 @@ function save(key, value) {
   try { localStorage.setItem(profileStorageKey(key), JSON.stringify(value)); }
   catch { /* The preview also runs with storage disabled. */ }
   syncProfile(key, value);
+  if (key === 'discoveries' || key === 'pieces') queueMicrotask(maybeShowCreatorFinale);
 }
 
 function render(roomId) {
@@ -155,6 +156,7 @@ function render(roomId) {
   addSeasonalProps(roomId);
   if (roomId === 'joey') addRecliner(edition);
   guideArrival(roomId);
+  queueMicrotask(maybeShowCreatorFinale);
 }
 
 function doorwayDirection(from, to) {
@@ -751,28 +753,31 @@ function showCredits() {
 
 const explorationClips = Object.values(episodeClips).flatMap((clips) => Object.values(clips).map(({ id }) => id));
 const explorationQuizzes = Object.keys(quizQuestions);
+const finalePosterPieces = posterSets.flatMap(({ pieces }) => pieces);
+const finaleCompletionKey = JSON.stringify([explorationClips, explorationQuizzes, finalePosterPieces].map((ids) => [...ids].sort()));
 const viewedFinales = new Set();
 
 function explorationProgress() {
   const discovered = new Set(read('discoveries', []));
-  return {
-    memories: explorationClips.filter((id) => discovered.has(id)).length,
-    quizzes: explorationQuizzes.filter((id) => discovered.has(id)).length,
-  };
+  const memories = explorationClips.filter((id) => discovered.has(id)).length;
+  const quizzes = explorationQuizzes.filter((id) => discovered.has(id)).length;
+  return { memories, quizzes };
 }
+
+const overallProgressTotal = explorationClips.length + explorationQuizzes.length;
 
 function hasCompletedExperience() {
   if (!viewerId) return false;
   const { memories, quizzes } = explorationProgress();
-  if (memories !== explorationClips.length || quizzes !== explorationQuizzes.length) return false;
+  if (memories + quizzes !== overallProgressTotal) return false;
   const pieces = new Set(read('pieces', []));
-  return posterSets.every(({ pieces: required }) => required.every((id) => pieces.has(id)));
+  return finalePosterPieces.every((id) => pieces.has(id));
 }
 
 function showCreatorFinale() {
   if (!hasCompletedExperience()) return;
   viewedFinales.add(viewerId);
-  save('creator-finale-seen-' + viewerId, true);
+  save('creator-finale-seen-' + viewerId, finaleCompletionKey);
 
   const section = (title, ...content) => {
     const group = document.createElement('section');
@@ -816,7 +821,8 @@ function showCreatorFinale() {
 
 function maybeShowCreatorFinale() {
   if (current === 'opening' || panel.open || $('clip-panel').open || $('video-panel').open) return;
-  if (!hasCompletedExperience() || viewedFinales.has(viewerId) || read('creator-finale-seen-' + viewerId, false)) return;
+  if (!hasCompletedExperience() || viewedFinales.has(viewerId)
+      || read('creator-finale-seen-' + viewerId, null) === finaleCompletionKey) return;
   showCreatorFinale();
 }
 
@@ -955,13 +961,14 @@ function showProfile() {
   randomName.hidden = Boolean(viewer);
 
   const { memories, quizzes } = explorationProgress();
-  function progressBar(label, value, total) {
+  const complete = hasCompletedExperience();
+  function progressBar(label, value, total, complete = value === total) {
     const item = document.createElement('label');
     item.className = 'profile-progress';
     const bar = document.createElement('progress');
-    bar.max = total;
-    bar.value = value;
-    const percent = Math.round(value / total * 100);
+    const percent = complete ? 100 : Math.min(99, Math.round(value / total * 100));
+    bar.max = 100;
+    bar.value = percent;
     bar.setAttribute('aria-valuetext', percent + '%');
     item.append(label + ' · ' + percent + '%', bar);
     return item;
@@ -969,11 +976,11 @@ function showProfile() {
   openPanel('Your profile', [label, randomName,
     viewerId ? wardrobeEditor() : paragraph('Sign in to customize your avatar and save your discoveries.'),
     progressBar('Memories discovered', memories, explorationClips.length),
-    progressBar('Object quizzes discovered', quizzes, explorationQuizzes.length),
-    progressBar('Overall progress', memories + quizzes, explorationClips.length + explorationQuizzes.length),
+    progressBar('Quizzes', quizzes, explorationQuizzes.length),
+    progressBar('Overall progress', memories + quizzes, overallProgressTotal, complete),
     actionButton('My memories', showClipActivity),
     actionButton('Poster collection', showCollection),
-    ...(hasCompletedExperience() ? [actionButton('From the Creator', showCreatorFinale)] : []),
+    ...(complete ? [actionButton('From the Creator', showCreatorFinale)] : []),
     accountControls(input)]);
 }
 
@@ -988,5 +995,6 @@ bindClipPlayer();
 bindGuide();
 panel.addEventListener('close', maybeShowCreatorFinale);
 $('clip-panel').addEventListener('close', maybeShowCreatorFinale);
+$('video-panel').addEventListener('close', maybeShowCreatorFinale);
 render('opening');
 startTheme();
