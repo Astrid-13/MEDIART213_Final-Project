@@ -145,7 +145,23 @@ export default {
         if (write) {
           const patch = cleanProfile(data);
           if (!owner.profile) fail(503, unavailable);
-          await sql('UPDATE accounts SET profile=json_patch(profile,?) WHERE id=?', JSON.stringify(patch), owner.id).run();
+          // Merge collectibles atomically against the current database row, not the
+          // potentially stale profile read at the beginning of this request.
+          const collections = ['discoveries', 'pieces'].filter(key => Array.isArray(patch[key]));
+          const args = [];
+          const updates = collections.map(key => {
+            const incoming = JSON.stringify(patch[key]);
+            delete patch[key];
+            args.push('$.' + key, '$.' + key, incoming);
+            return `?, json((SELECT json_group_array(value) FROM (
+              SELECT value FROM json_each(accounts.profile, ?) WHERE type='text'
+              UNION SELECT value FROM json_each(?) WHERE type='text'
+            )))`;
+          });
+          const base = 'json_patch(profile,?)';
+          const expression = updates.length ? 'json_set(' + base + ',' + updates.join(',') + ')' : base;
+          await sql('UPDATE accounts SET profile=' + expression + ' WHERE id=?',
+            JSON.stringify(patch), ...args, owner.id).run();
           return json({ ok: true });
         }
         const activity = await sql(
