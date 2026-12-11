@@ -9,11 +9,15 @@ async function communityAPI(path, data) {
     && location.pathname.startsWith('/MEDIART213_Final-Project/');
   const api = pagesPreview ? 'https://astrid13.site/api/' : '/api/';
   let response;
+  let result;
+  const accountRequest = ['login', 'register', 'profile'].includes(path);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), accountRequest ? 12000 : 4500);
   try {
     response = await fetch(api + path, {
       credentials: 'omit',
       keepalive: path === 'profile' && data !== undefined,
-      signal: AbortSignal.timeout(4500),
+      signal: controller.signal,
       headers: {
         'X-Friends-Session': 'page',
         ...(pageSession ? { Authorization: 'Bearer ' + pageSession } : {}),
@@ -21,13 +25,15 @@ async function communityAPI(path, data) {
       },
       ...(data === undefined ? {} : { method: 'POST', body: JSON.stringify(data) }),
     });
+    if (response.headers.get('content-type')?.includes('application/json')) result = await response.json();
   } catch {
     throw Error('The community is temporarily unavailable. You can keep exploring.');
+  } finally {
+    clearTimeout(timeout);
   }
-  if (!response.headers.get('content-type')?.includes('application/json')) {
+  if (!result) {
     throw Error('Shared community features need the project server.');
   }
-  const result = await response.json();
   if (!response.ok) throw Error(result.error);
   return result;
 }
@@ -130,6 +136,9 @@ function accountControls(nameInput) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const operation = event.submitter?.value || 'login';
+    const buttons = [...form.querySelectorAll('button')];
+    buttons.forEach((button) => { button.disabled = true; });
+    status.textContent = operation === 'register' ? 'Creating your account…' : 'Signing in…';
     try {
       const session = await communityAPI(operation, { login: nameInput.value.trim(), password: password.value });
       pageSession = session.token;
@@ -140,6 +149,8 @@ function accountControls(nameInput) {
     } catch (error) {
       pageSession = undefined;
       status.textContent = error.message;
+    } finally {
+      buttons.forEach((button) => { button.disabled = false; });
     }
   });
   section.append(form, status);
@@ -230,6 +241,16 @@ function playClip(clip) {
   loadClipCommunity(clip);
 }
 
+function addClipIcon(control, kind) {
+  const icon = document.createElement('span');
+  icon.className = 'clip-icon';
+  icon.dataset.kind = kind;
+  icon.setAttribute('aria-hidden', 'true');
+  control.classList.add('with-clip-icon');
+  control.prepend(icon);
+  return control;
+}
+
 async function loadClipCommunity(clip) {
   const region = $('clip-community');
   if (!viewer) {
@@ -255,18 +276,18 @@ async function loadClipCommunity(clip) {
         } catch (error) { status.textContent = error.message; }
       });
       button.setAttribute('aria-pressed', String(enabled));
-      reactions.append(button);
+      reactions.append(addClipIcon(button, kind));
     }
     const comment = document.createElement('textarea');
     comment.placeholder = 'Leave a comment';
     comment.setAttribute('aria-label', 'Comment');
     comment.maxLength = 500;
-    reactions.append(actionButton('Post comment', async () => {
+    reactions.append(addClipIcon(actionButton('Post comment', async () => {
       try {
         await communityAPI('clips/' + clip.id, { kind: 'comment', body: comment.value });
         loadClipCommunity(clip);
       } catch (error) { status.textContent = error.message; }
-    }));
+    }), 'comment'));
     const comments = result.comments.map(({ author, body }) => {
       const line = paragraph('');
       const name = document.createElement('strong');
@@ -383,7 +404,7 @@ function showClipActivity() {
       if (!matches.length) continue;
       const heading = document.createElement('h3');
       heading.textContent = label;
-      activity.append(heading, objectGrid(matches));
+      activity.append(addClipIcon(heading, kind), objectGrid(matches));
     }
   }).catch((error) => {
     if (activity.isConnected) activity.append(paragraph(error.message));

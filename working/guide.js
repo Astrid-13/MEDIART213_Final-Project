@@ -23,7 +23,10 @@ function guideArrival(room) {
   } else if (room === 'hall' && guideState === 'monica') {
     guideBubble('Monica', 'Come on in. We’re on the right.', [['Visit Monica & Rachel', () => goTo('monica')]]);
   } else if (room === 'hall' && guideState === 'across') {
-    guideBubble('Monica', 'Joey’s place is the door across from mine.', [['Visit Joey & Chandler', () => goTo('joey')]]);
+    const livesWithChandler = pair === 'later';
+    guideBubble('Monica', livesWithChandler ? 'Joey’s place is the door across from ours.' : 'Joey’s place is the door across from mine.', [
+      [livesWithChandler ? 'Visit the other apartment' : 'Visit Joey & Chandler', () => goTo('joey')],
+    ]);
   } else if (room === 'monica' && guideState === 'monica') {
     meetMonica();
   } else if (room === 'joey' && guideState === 'across') {
@@ -36,6 +39,8 @@ function guideArrival(room) {
     guideBubble('Phoebe', '♪ Smelly Cat… ♪ Oh, hi! You got here just in time.', [
       ['Say hello', meetRoss],
     ]);
+  } else if (room === 'perk' && guideState === 'greetings-finale') {
+    guideBubble('Ross', 'One quick question before you go.', [['Answer Ross', finishGreetings]]);
   }
 }
 
@@ -140,7 +145,7 @@ function meetJoey() {
   const roommate = pair === 'later' ? 'Rachel' : 'Chandler';
   guideBubble('Joey', 'Hey. How you doin’? You want to see the foosball table?', [
     ['Say hi', () => guideBubble(roommate, roommate === 'Rachel'
-      ? 'Hey! So you found the apartment across the hall.'
+      ? 'Hey, I’m Rachel. I work in fashion.'
       : 'Could our side of the hall BE any more welcoming?', [
       ['Nice to meet you', () => {
         guideState = 'performance';
@@ -152,14 +157,19 @@ function meetJoey() {
 
 function meetRoss() {
   guideBubble('Ross', 'Hi, I’m Ross. Monica’s older brother.', [
-    ['You’ve had a crush on Rachel forever', () => guideBubble('Ross', 'Shh. She might hear you.', [['Explore', endGuide]])],
+    ['You’ve had a crush on Rachel forever', () => guideBubble('Ross', 'Shh. She might hear you.', [['Explore', finishGreetings]])],
     ['Aren’t you and Rachel together?', () => guideBubble('Rachel', 'We are. Isn’t he sweet?', [
-      ['Continue', () => guideBubble('Ross', 'I feel pretty lucky.', [['Explore', endGuide]])],
+      ['Continue', () => guideBubble('Ross', 'Oh, sweetie, you’re the best.', [['Explore', finishGreetings]])],
     ])],
     ['Didn’t you used to go out with Rachel?', () => guideBubble('Rachel', 'Trust me. You don’t want to ask.', [
-      ['Continue', () => guideBubble('Ross', 'WE WERE ON A BREAK!', [['Explore', endGuide]])],
+      ['Continue', () => guideBubble('Ross', 'WE WERE ON A BREAK!', [['Explore', finishGreetings]])],
     ])],
   ]);
+}
+
+function finishGreetings() {
+  guideState = 'greetings-finale';
+  showTrivia('greetings-quiz');
 }
 
 function startFullGuide() {

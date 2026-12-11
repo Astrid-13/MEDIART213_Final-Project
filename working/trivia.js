@@ -1,4 +1,5 @@
 const quizQuestions = {
+  'greetings-quiz': ['Ross', 'Before you explore, which three things did you learn on our tour?', 'Monica is my sister, Joey plays foosball, and Phoebe sings at Central Perk.', 'Rachel is my sister, Chandler plays the guitar, and Phoebe works at Central Perk.', 'Phoebe is my sister, Joey works in fashion, and Rachel sings at Central Perk.'],
   'coffee-trivia': ['Gunther', 'What’s the name of the coffeehouse where I work?', 'Central Perk', 'Central Park', 'The Coffee Bean'],
   'pastry-trivia': ['Rachel', 'What did I make for Thanksgiving that accidentally had beef in it?', 'A trifle', 'A pie', 'A cheesecake'],
   'seat-trivia': ['Phoebe', 'What song do I like to perform here?', 'Smelly Cat', 'Soft Kitty', 'Little Black Dress'],
@@ -46,8 +47,8 @@ const holidayQuizzes = {
     monica: [['christmas-gifts-quiz', 'Wrapped gifts', rect(455, 199, 498, 230)]],
     hall: [['christmas-wreath-quiz', 'Garland above the stairs', rect(289, 32, 455, 63)]],
   },
-  thanksgiving: { perk: [['thanksgiving-pie-quiz', 'Autumn treats', rect(284, 245, 354, 284)]] },
-  halloween: { hall: [['halloween-pumpkin-quiz', 'Hallway pumpkin lantern', rect(527, 279, 579, 330)]] },
+  thanksgiving: { perk: [['thanksgiving-pie-quiz', 'Autumn treats', rect(301, 263, 339, 290)]] },
+  halloween: { hall: [['halloween-pumpkin-quiz', 'Hallway pumpkin lantern', rect(502, 285, 560, 345)]] },
 };
 
 const posterSets = [
@@ -66,13 +67,13 @@ const contestQuestions = [
   [119.54, ['Ross', 'What name is on Chandler’s TV Guide label?', 'Ms. Chanandler Bong', 'Mr. Chandler Bing', 'Mr. Charles Bing']],
   [165.55, ['Ross', 'What is the name of Chandler’s dad’s Las Vegas show?', 'Viva Las Gaygas', 'Vegas After Dark', 'Viva Las Vegas']],
   [206.76, ['Ross', 'What nickname did Monica have as a field hockey goalie?', 'Big Fat Goalie', 'The Wall', 'Goalie Geller']],
-  [213.99, ['Ross', 'What movie does Rachel claim is her favorite?', 'Dangerous Liaisons', 'The Godfather', 'Pretty Woman']],
-  [217.23, ['Ross', 'What movie is actually Rachel’s favorite?', 'Weekend at Bernie’s', 'Ghost', 'Die Hard']],
-  [224.56, ['Ross', 'Where does Chandler finally say Monica got the pencil stuck?', 'Her ear', 'Her nose', 'Her finger']],
+  [213.86, ['Ross', 'What movie does Rachel claim is her favorite?', 'Dangerous Liaisons', 'The Godfather', 'Pretty Woman']],
+  [217.13, ['Ross', 'What movie is actually Rachel’s favorite?', 'Weekend at Bernie’s', 'Ghost', 'Die Hard']],
+  [224.56, ['Ross', 'Where did Monica get the pencil stuck?', 'Her ear', 'Her nose', 'Her finger']],
   [241.00, ['Ross', 'How many towel categories does Monica have?', '11', '7', '16']],
-  [271.57, ['Ross', 'What is Joey’s favorite food?', 'Sandwiches', 'Pizza', 'Pasta']],
+  [271.47, ['Ross', 'What is Joey’s favorite food?', 'Sandwiches', 'Pizza', 'Pasta']],
   [275.96, ['Ross', 'How old was Chandler when he first touched a breast?', '19', '14', '22']],
-  [282.94, ['Ross', 'What was the name of Joey’s imaginary friend?', 'Maurice', 'Hugsy', 'Ken Adams']],
+  [282.63, ['Ross', 'What was the name of Joey’s imaginary friend?', 'Maurice', 'Hugsy', 'Ken Adams']],
   [284.57, ['Ross', 'What did Joey’s imaginary friend do for a living?', 'Space cowboy', 'Astronaut', 'Race car driver']],
   [289.39, ['Ross', 'What is Chandler’s actual line of work?', 'Statistical analysis and data reconfiguration', 'Transponster', 'Advertising']],
 ];
@@ -135,6 +136,17 @@ function showTrivia(id) {
   const question = quizQuestions[id];
   openPanel('A little trivia', characterQuestion(question, (correct, answer) => {
     discover(id);
+    if (id === 'greetings-quiz') {
+      const message = paragraph(correct ? 'You got it!' : 'The answer is ' + answer);
+      const explore = actionButton('Keep exploring', () => {
+        endGuide();
+        panel.close();
+      });
+      return openPanel('Greetings complete', [message, ...(viewer ? [] : [
+        paragraph('Sign in to save your tour quiz to your exploration progress.'),
+        actionButton('Open profile', showProfile),
+      ]), explore]);
+    }
     if (correct) {
       if (!viewer) return openPanel('Correct!', [paragraph('Sign in to collect this poster piece.'),
         actionButton('Open profile', showProfile), actionButton('Keep exploring', () => panel.close())]);

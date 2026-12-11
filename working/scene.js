@@ -410,11 +410,11 @@ function addHotspot(label, shape, action, verb = 'Click') {
 
 const seasonalProps = {
   thanksgiving: {
-    monica: [['Thanksgiving turkey', 'turkey-dinner', [94, 174, 173, 222], 'thanksgiving-dinner.png']],
+    monica: [['Thanksgiving turkey', 'turkey-dinner', [94, 174, 173, 222], 'media/props/thanksgiving-dinner.png']],
 
   },
   halloween: {
-    monica: [['Halloween candy and pumpkin', null, [93, 173, 174, 223], 'halloween-party.png']],
+    monica: [['Halloween candy and pumpkin', null, [93, 173, 174, 223], 'media/props/halloween-party.png']],
   },
 };
 
@@ -423,23 +423,23 @@ const seasonalProps = {
 // Anchors are the horizontal center and bottom contact point of each prop.
 const holidayDecor = {
   perk: {
-    christmas: [[0, 390, 60, 191], [1, 556, 122, 45], [2, 153, 146, 37], [3, 572, 186, 39], [0, 624, 53, 94]],
-    thanksgiving: [[0, 390, 59, 188], [1, 556, 122, 43], [2, 145, 145, 39], [3, 320, 283, 66], [3, 131, 215, 47]],
-    halloween: [[0, 390, 60, 188], [1, 556, 122, 43], [2, 163, 143, 38], [2, 616, 182, 37], [3, 318, 284, 62]],
+    christmas: [[0, 390, 60, 191], [1, 556, 122, 45], [2, 153, 146, 37], [3, 548, 202, 37], [0, 624, 53, 94]],
+    thanksgiving: [[0, 390, 59, 188], [1, 556, 122, 43], [2, 119, 147, 33, 0, .85], [3, 320, 289, 35, 0, .71], [3, 156, 219, 25, 0, .71]],
+    halloween: [[0, 390, 60, 188], [1, 556, 122, 43], [2, 151, 148, 27], [2, 636, 174, 25, 0, .93], [3, 320, 288, 37, 0, .82]],
   },
   hall: {
     christmas: [[0, 370, 62, 203], [1, 113, 131, 62, -9], [1, 627, 131, 51, 9], [3, 552, 331, 60], [0, 306, 168, 59]],
     thanksgiving: [[0, 370, 64, 202], [1, 113, 131, 61, -9], [1, 627, 131, 50, 9], [2, 552, 331, 58]],
-    halloween: [[0, 370, 64, 203], [1, 113, 131, 61, -9], [1, 627, 131, 50, 9], [2, 552, 331, 59], [2, 174, 331, 47]],
+    halloween: [[0, 370, 64, 203], [1, 113, 131, 61, -9], [1, 627, 131, 50, 9], [2, 531, 342, 57], [2, 194, 342, 46]],
   },
   monica: {
     christmas: [[0, 110, 156, 158], [1, 207, 100, 53], [2, 616, 205, 31], [3, 479, 229, 51], [0, 380, 37, 80]],
     thanksgiving: [[0, 109, 156, 151], [1, 207, 100, 50], [2, 614, 207, 32], [3, 171, 219, 46], [2, 556, 269, 43]],
-    halloween: [[0, 110, 155, 153], [0, 380, 42, 94], [1, 207, 100, 50], [2, 615, 205, 34], [3, 565, 272, 52]],
+    halloween: [[0, 110, 155, 153], [0, 380, 42, 94], [1, 207, 100, 50], [2, 615, 205, 34], [3, 608, 274, 29, 0, .82]],
   },
   joey: {
     christmas: [[0, 228, 78, 110], [1, 330, 133, 44], [2, 451, 158, 34], [3, 139, 250, 49], [0, 531, 112, 94]],
-    thanksgiving: [[0, 228, 78, 112], [1, 330, 132, 44], [2, 451, 158, 34], [3, 214, 193, 46]],
+    thanksgiving: [[0, 228, 78, 112], [1, 330, 132, 44], [2, 451, 158, 34], [3, 417, 166, 28, 0, .71]],
     halloween: [[0, 228, 78, 112], [1, 330, 132, 44], [2, 451, 158, 40], [3, 210, 192, 44], [2, 113, 253, 34]],
   },
 };
@@ -447,18 +447,33 @@ const holidayDecor = {
 function addHolidayDecor(roomId, edition) {
   // Trim the transparent space beneath each atlas tile when calculating its baseline.
   const tileBottom = [.75, .96, .96, .96];
-  for (const [tile, x, y, size, yaw = 0] of holidayDecor[roomId]?.[edition] || []) {
+  for (const [tile, x, y, size, yaw = 0, baseline = tileBottom[tile]] of holidayDecor[roomId]?.[edition] || []) {
     const decoration = document.createElement('div');
     const doorWreath = roomId === 'hall' && tile === 1;
     decoration.className = doorWreath ? 'holiday-decoration door-wreath' : 'holiday-decoration';
     decoration.setAttribute('aria-hidden', 'true');
     decoration.style.left = (x - size / 2) / 6.8 + '%';
-    decoration.style.top = (y - size * (doorWreath ? .5 : tileBottom[tile])) / 3.82 + '%';
+    decoration.style.top = (y - size * (doorWreath ? .5 : baseline)) / 3.82 + '%';
     decoration.style.width = size / 6.8 + '%';
     decoration.style.transform = 'perspective(200px) rotateY(' + yaw + 'deg)';
     decoration.style.backgroundImage = 'url("media/props/decor-' + edition + '.png")';
     decoration.style.backgroundPosition = (tile % 2) * 100 + '% ' + Math.floor(tile / 2) * 100 + '%';
+    if (edition === 'thanksgiving' && tile === 0) decoration.style.clipPath = 'inset(0 0 30% 0)';
     objects.append(decoration);
+  }
+  if (roomId === 'perk' && edition === 'thanksgiving') {
+    addSceneProp('Harvest candle', null, [456, 129, 464, 151], 'harvest-candle.png');
+  }
+  if (roomId === 'monica' && holidayDecor[roomId][edition]) {
+    // The wreath hangs on the window. The pendant is closer to the camera.
+    const lamp = document.createElement('div');
+    lamp.className = 'holiday-foreground';
+    lamp.setAttribute('aria-hidden', 'true');
+    const silhouette = [[187,0],[191,0],[192,34],[196,41],[196,47],[202,51],
+      [207,62],[170,64],[171,57],[176,51],[181,48],[181,42],[185,37]];
+    lamp.style.clipPath = 'polygon(' +
+      silhouette.map(([x, y]) => `${x / 6.8}% ${y / 3.82}%`).join(', ') + ')';
+    objects.append(lamp);
   }
 }
 
@@ -480,7 +495,7 @@ function addSceneProp(label, id, [x, y, right, bottom], art) {
   else prop.style.pointerEvents = 'none';
   prop.textContent = '';
   const image = document.createElement('img');
-  image.src = 'media/props/' + art;
+  image.src = art;
   image.alt = '';
   prop.append(image);
   Object.assign(prop.style, {

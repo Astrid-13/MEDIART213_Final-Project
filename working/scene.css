@@ -306,12 +306,14 @@ dialog { width: min(630px, 92vw); max-width: none; max-height: 88dvh; }
 }
 .tree-memory:hover, .tree-memory:focus-visible { background: #4d3831; }
 
-.tree-foreground {
+.tree-foreground, .holiday-foreground {
   position: absolute;
   inset: 0;
   background: var(--art) center / 100% 100% no-repeat;
-  clip-path: polygon(75.4% 43.8%, 78% 42.3%, 84.1% 42.3%, 86.3% 43.8%, 87.4% 47.4%, 87.5% 50%, 88.5% 51.8%, 88.6% 57.5%, 87% 62.5%, 75% 62.5%, 74% 58.5%, 74% 53%, 75.1% 50%);
   pointer-events: none;
+}
+.tree-foreground {
+  clip-path: polygon(75.4% 43.8%, 78% 42.3%, 84.1% 42.3%, 86.3% 43.8%, 87.4% 47.4%, 87.5% 50%, 88.5% 51.8%, 88.6% 57.5%, 87% 62.5%, 75% 62.5%, 74% 58.5%, 74% 53%, 75.1% 50%);
 }
 #stage[data-edition="halloween"] { --room-light: .98; }
 #stage[data-edition="thanksgiving"] .finish {
@@ -462,6 +464,18 @@ dialog { width: min(630px, 92vw); max-width: none; max-height: 88dvh; }
 }
 .clip-actions { display: flex; flex-wrap: wrap; }
 .clip-actions [aria-pressed="true"] { background: #edbc7724; }
+.with-clip-icon { display: inline-flex; align-items: center; gap: .42em; }
+.clip-icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  background: currentColor;
+  mask: url("clip-icons.png") var(--icon-position, 0%) 0 / 500% 100% no-repeat;
+}
+.clip-icon[data-kind="save"] { --icon-position: 25%; }
+.clip-icon[data-kind="comment"] { --icon-position: 50%; }
+[aria-pressed="true"] > .clip-icon[data-kind="like"] { --icon-position: 75%; color: #f77979; }
+[aria-pressed="true"] > .clip-icon[data-kind="save"] { --icon-position: 100%; color: #ffcf64; }
 .account-controls form { margin-top: 1rem; }
 .note-board {
   display: grid;
