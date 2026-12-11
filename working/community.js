@@ -56,6 +56,7 @@ function hydrateProfile(result) {
   if (!viewerId) return;
   const pending = pendingProfile(viewerId);
   const hydrated = { ...result.profile, ...pending };
+  const guestGreetings = read('guest-greetings-completed', false);
   // Only recover progress belonging to this authenticated account.
   let finale = [];
   try {
@@ -66,7 +67,8 @@ function hydrateProfile(result) {
     const local = read(key, []);
     const historical = key === 'discoveries'
       ? [finale[0], finale[1]] : [finale[2]];
-    const merged = mergeCollectibles(cloud, local, pending[key], ...historical);
+    const guest = guestGreetings && key === 'discoveries' ? ['greetings-quiz'] : [];
+    const merged = mergeCollectibles(cloud, local, pending[key], ...historical, guest);
     hydrated[key] = merged;
     if (merged.some(value => !Array.isArray(cloud) || !cloud.includes(value))) pending[key] = merged;
   }
@@ -76,6 +78,7 @@ function hydrateProfile(result) {
     try { localStorage.setItem(profileStorageKey(key), JSON.stringify(value)); }
     catch { /* The preview can run with storage disabled. */ }
   }
+  if (guestGreetings) save('guest-greetings-completed', false);
   if (Object.keys(pending).length) flushProfile();
 }
 

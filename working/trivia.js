@@ -136,7 +136,8 @@ function showTrivia(id) {
   const question = quizQuestions[id];
   openPanel('A little trivia', characterQuestion(question, (correct, answer) => {
     const wasComplete = id === 'greetings-quiz' && hasCompletedExperience();
-    discover(id);
+    if (!viewerId && id === 'greetings-quiz') save('guest-greetings-completed', true);
+    else discover(id);
     if (id === 'greetings-quiz') {
       if (!wasComplete && hasCompletedExperience()) {
         endGuide();
@@ -148,7 +149,7 @@ function showTrivia(id) {
         panel.close();
       });
       return openPanel('Greetings complete', [message, ...(viewer ? [] : [
-        paragraph('Sign in to save your tour quiz to your exploration progress.'),
+        paragraph('Sign in or create an account in this browser to add this quiz to your progress.'),
         actionButton('Open profile', showProfile),
       ]), explore]);
     }
