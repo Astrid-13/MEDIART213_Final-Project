@@ -45,15 +45,33 @@ function pendingProfile(id) {
   return read('pending-profile-' + id, {});
 }
 
+function mergeCollectibles(...lists) {
+  return [...new Set(lists.flatMap(list => Array.isArray(list)
+    ? list.filter(value => typeof value === 'string' && /^[a-z0-9-]{1,60}$/.test(value)) : []))];
+}
+
 function hydrateProfile(result) {
   viewer = result.account;
   viewerId = result.accountId;
   if (!viewerId) return;
   const pending = pendingProfile(viewerId);
   const hydrated = { ...result.profile, ...pending };
+  // Only recover progress belonging to this authenticated account.
+  let finale = [];
+  try {
+    finale = JSON.parse(JSON.parse(localStorage.getItem('seventh-friend:creator-finale-seen-' + viewerId))) || [];
+  } catch { /* Older or missing finale markers are not recovery records. */ }
   for (const key of ['discoveries', 'pieces']) {
-    if (pending[key]) hydrated[key] = [...new Set([...(result.profile?.[key] || []), ...pending[key]])];
+    const cloud = result.profile?.[key];
+    const local = read(key, []);
+    const historical = key === 'discoveries'
+      ? [finale[0], finale[1]] : [finale[2]];
+    const merged = mergeCollectibles(cloud, local, pending[key], ...historical);
+    hydrated[key] = merged;
+    if (merged.some(value => !Array.isArray(cloud) || !cloud.includes(value))) pending[key] = merged;
   }
+  try { localStorage.setItem('seventh-friend:pending-profile-' + viewerId, JSON.stringify(pending)); }
+  catch { /* Storage may be disabled. */ }
   for (const [key, value] of Object.entries(hydrated)) {
     try { localStorage.setItem(profileStorageKey(key), JSON.stringify(value)); }
     catch { /* The preview can run with storage disabled. */ }
@@ -81,7 +99,8 @@ function flushProfile() {
 function syncProfile(key, value) {
   if (!viewerId || !syncedKeys.includes(key)) return;
   const pending = pendingProfile(viewerId);
-  pending[key] = value;
+  pending[key] = ['discoveries', 'pieces'].includes(key)
+    ? mergeCollectibles(pending[key], value) : value;
   try { localStorage.setItem('seventh-friend:pending-profile-' + viewerId, JSON.stringify(pending)); }
   catch { /* Continue offline when storage is disabled. */ }
   flushProfile();
